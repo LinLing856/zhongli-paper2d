@@ -4,6 +4,10 @@
 
 ## 运行
 
+**手机 / 任何设备，直接开线上版：<https://linling856.github.io/zhongli-paper2d/>**
+
+本地改代码时再看下面：
+
 ```bash
 cd zhongli-paper2d
 python -m http.server 8137 --bind 0.0.0.0
@@ -11,7 +15,7 @@ python -m http.server 8137 --bind 0.0.0.0
 
 电脑上打开 <http://127.0.0.1:8137/index.html>。
 
-**手机上玩**：同一节 WiFi 下，手机浏览器打开 `http://<电脑局域网 IP>:8137/`（Windows 查 IP：`ipconfig` 找 WLAN 的 IPv4，例如 `http://192.168.3.14:8137/`）。服务必须绑 `0.0.0.0`。
+**手机连本地**：同一节 WiFi 下，手机浏览器打开 `http://<电脑局域网 IP>:8137/`（Windows 查 IP：`ipconfig` 找 WLAN 的 IPv4，例如 `http://192.168.3.14:8137/`）。服务必须绑 `0.0.0.0`。
 
 > **别用 `127.0.0.1`**：那是"本机回环"，手机打开等于访问手机自己，永远白屏。手机只能走电脑的局域网 IP。
 >
@@ -23,22 +27,29 @@ python -m http.server 8137 --bind 0.0.0.0
 >
 > 想更规矩一点，把当前 WiFi 改成"专用网络"再只放行专用配置文件：`Set-NetConnectionProfile -NetworkCategory Private`。
 
-## 发布到 GitHub Pages
+## 在线版（GitHub Pages）
 
-仓库已经 init 并提交过一次，`.gitignore` 排掉了 32 MB 的 `frames/`、`assets/raw/` 和中间图，剩下约 4 MB。推送之后开 Pages 就行：
+**https://linling856.github.io/zhongli-paper2d/** —— 手机直接打开这一个就行，不用连 WiFi、不用开电脑。
+
+仓库：`LinLing856/zhongli-paper2d`（main / root，`Deploy from a branch`）。
+
+以后改了代码想更新，一条命令：
 
 ```bash
-git remote add origin https://github.com/<用户名>/zhongli-paper2d.git
-git branch -M main
-git push -u origin main
-# 仓库 Settings → Pages → Source: Deploy from a branch → main / (root)
+git push origin main     # Pages 会在 30 秒左右自动重建
 ```
 
-访问 `https://<用户名>.github.io/zhongli-paper2d/`。
+重新发布（换账号或换仓库名）用脚本，token 只走环境变量、不落盘：
+
+```bash
+GITHUB_TOKEN=ghp_xxx python publish_github.py
+```
+
+它会依次 `GET /user` → `POST /user/repos`（建空仓库） → `push main` → `POST /pages`（源设 main / root） → 轮询构建状态。**不依赖 `gh` 命令**。
 
 - 纯静态，但**必须走 http(s)**：`file://` 打开会被 CORS 拦掉 ES module，画面一片米色。
 - `.nojekyll` 已放好，免得 Jekyll 把 `lib/` 当模板处理。
-- 推送用 HTTPS + Personal Access Token，**token 只放在命令行/凭据管理器里，不进任何文件**。
+- 首次访问 CDN 是冷的（图片从 0 开始下载），第二次走缓存能快 2～3 倍。
 
 ## 操作
 
