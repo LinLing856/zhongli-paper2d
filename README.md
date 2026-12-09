@@ -11,7 +11,17 @@ python -m http.server 8137 --bind 0.0.0.0
 
 电脑上打开 <http://127.0.0.1:8137/index.html>。
 
-**手机上玩**：同一节 WiFi 下，手机浏览器打开 `http://<电脑局域网 IP>:8137/`（Windows 查 IP：`ipconfig` 找 WLAN 的 IPv4，例如 `http://192.168.3.14:8137/`）。服务必须绑 `0.0.0.0`；首次连接若打不开，多半是系统防火墙上没放行这个端口。
+**手机上玩**：同一节 WiFi 下，手机浏览器打开 `http://<电脑局域网 IP>:8137/`（Windows 查 IP：`ipconfig` 找 WLAN 的 IPv4，例如 `http://192.168.3.14:8137/`）。服务必须绑 `0.0.0.0`。
+
+> **别用 `127.0.0.1`**：那是"本机回环"，手机打开等于访问手机自己，永远白屏。手机只能走电脑的局域网 IP。
+>
+> **打不开先查防火墙**：Windows 默认 `BlockInbound`，而且家里 WiFi 常被判成"公用网络"，入站直接被挡。管理员 PowerShell 跑一次即可（只需一次，永久生效）：
+>
+> ```powershell
+> netsh advfirewall firewall add rule name="paper2d-lan" dir=in action=allow protocol=TCP localport=8137 profile=any
+> ```
+>
+> 想更规矩一点，把当前 WiFi 改成"专用网络"再只放行专用配置文件：`Set-NetConnectionProfile -NetworkCategory Private`。
 
 ## 发布到 GitHub Pages
 
