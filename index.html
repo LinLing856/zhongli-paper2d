@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#d8ccb4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>岩王契约 · 尘世闲游 — papercraft 2D</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; background:#d8ccb4; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  .hint { position:absolute; left:50%; bottom:14px; transform:translateX(-50%); font:14px/1.4 'PingFang SC','Microsoft YaHei',serif;
+          color:#fff3dc; opacity:.88; letter-spacing:.04em; pointer-events:none; text-shadow:0 1px 4px #6a3f1e; z-index:10;
+          transition:opacity .8s; }
+  /* 开场 CTA：世界是"合着的"，得点一下才展开 */
+  .hint.cta { bottom:auto; top:16%; transform:translate(-50%,-50%); font-size:18px; letter-spacing:.16em;
+              padding:11px 26px; border-radius:999px; background:rgba(56,34,17,.7); color:#ffeac6;
+              border:1px solid rgba(240,210,150,.45); text-shadow:0 1px 3px rgba(60,32,12,.8);
+              animation:pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:.7; transform:translate(-50%,-50%) scale(.99); }
+                     50%     { opacity:1;  transform:translate(-50%,-50%) scale(1.035); } }
+  #ui{position:fixed;inset:0;pointer-events:none;z-index:20;font-family:'PingFang SC','Microsoft YaHei',serif;}
+  #area{position:absolute;top:11%;left:50%;transform:translateX(-50%);font-size:28px;letter-spacing:.3em;color:#fff4dc;
+        text-shadow:0 2px 10px #7a4a20;opacity:0;transition:opacity .8s;white-space:nowrap;}
+  #prompt{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);padding:8px 18px;border-radius:20px;
+          background:rgba(58,36,18,.82);color:#ffe7bd;font-size:14px;opacity:0;transition:opacity .25s;white-space:nowrap;}
+  #dialogue{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);width:min(740px,82vw);
+            background:linear-gradient(180deg,rgba(48,30,16,.95),rgba(34,21,11,.96));border:1px solid #b98a38;border-radius:10px;
+            padding:16px 22px 14px;color:#f6e6c8;box-shadow:0 8px 30px rgba(30,16,8,.5);opacity:0;transition:opacity .25s;}
+  #dialogue .who{color:#f0d28a;font-size:14px;letter-spacing:.12em;margin-bottom:7px;}
+  #dialogue .line{font-size:18px;line-height:1.6;min-height:2em;}
+  #dialogue .next{position:absolute;right:18px;bottom:9px;font-size:11px;color:#c9a24a;opacity:.75;}
+  #mood{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:34px;color:#fff4dc;
+        text-shadow:0 2px 10px #7a4a20;opacity:0;transition:opacity .25s;}
+  #map{position:absolute;right:22px;top:22px;width:150px;padding:12px 12px 10px;border-radius:12px;
+       background:rgba(48,30,16,.72);border:1px solid rgba(185,138,56,.55);color:#f2dfba;
+       font-size:11px;letter-spacing:.05em;box-shadow:0 6px 18px rgba(30,16,8,.35);transition:opacity .6s;}
+  #map .mt{font-size:10px;color:#d8b878;opacity:.85;margin-bottom:8px;letter-spacing:.18em;}
+  #map .track{position:relative;height:6px;border-radius:3px;background:rgba(255,240,210,.18);margin:0 0 6px;}
+  #map .fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#c8973c,#f0cf80);width:0%;transition:width .18s;}
+  #map .dot{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;background:#f4d992;
+            border:1px solid #6a461c;transform:translate(-50%,-50%);}
+  #map .dot.me{background:#fff6dc;box-shadow:0 0 0 3px rgba(244,217,146,.35);z-index:3;}
+  #map .lbl{display:flex;justify-content:space-between;font-size:10px;color:#e8d0a0;opacity:.9;}
+  #map .goal{color:#f6d486;}
+  /* 开场那一小会儿在剪纸：一千多张纸片的轮廓、纸纹、投影是同步印出来的，先给个交代 */
+  #boot{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+        background:#e2d3b3;color:#7a5230;font:15px/1.6 'PingFang SC','Microsoft YaHei',serif;letter-spacing:.22em;}
+  #boot{transition:opacity .45s;}
+  #boot b{font-weight:400;padding:12px 26px;border-radius:999px;background:rgba(255,246,222,.55);
+          border:1px solid rgba(150,110,60,.28);box-shadow:0 6px 20px rgba(90,60,25,.12);position:relative;overflow:hidden;}
+  /* 剪纸是同步的：几十毫秒到一两秒里主线程完全忙，百分比跳不动。这道流光跑在合成线程上，
+     所以哪怕 JS 卡住，屏幕上也一直在动 —— 人不会以为页面死了。 */
+  #boot b::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 18%,rgba(255,255,255,.6) 50%,transparent 82%);
+                 transform:translateX(-120%);animation:sweep 1.4s ease-in-out infinite;}
+  @keyframes sweep{to{transform:translateX(120%)}}
+  /* ---- 触屏控制：手机上把键盘换成两只手。按住走，点一下交互。 ---- */
+  #pad{position:absolute;inset:0;pointer-events:none;display:none;z-index:22;}
+  #pad.on{display:block;}
+  #pad .side{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;}
+  #pad .left{left:calc(16px + env(safe-area-inset-left));}
+  #pad .right{right:calc(16px + env(safe-area-inset-right));align-items:flex-end;}
+  .pbtn{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;
+        width:clamp(56px,calc(var(--vmin,390px) * 0.16),76px);height:clamp(56px,calc(var(--vmin,390px) * 0.16),76px);border-radius:50%;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+        border:1px solid rgba(240,210,150,.5);color:#ffeac6;background:rgba(52,32,16,.66);
+        box-shadow:0 6px 18px rgba(30,16,8,.4);font:600 clamp(19px,4.6vmin,24px)/1 'PingFang SC','Microsoft YaHei',serif;
+        transition:transform .08s,background .12s;}
+  .pbtn i{font:400 10px/1 'PingFang SC',serif;letter-spacing:.1em;font-style:normal;opacity:.85;}
+  .pbtn.hold{background:rgba(212,160,66,.9);color:#3b2208;transform:scale(.95);}
+  /* 窄画框（手机竖屏）：面板缩小，对话与提示抬到按钮之上，别被手指挡住。
+     判据是**画布**宽度而不是窗口宽度 —— 录制模式（?size=）下画布只占窗口中间一条，
+     按窗口判断的话手机排版永远不会生效。脚本在 syncUI 里按画布加 .narrow。 */
+  #ui.narrow #map{width:86px;padding:7px 8px 6px;right:8px;top:8px;border-radius:9px;background:rgba(48,30,16,.62);}
+  #ui.narrow #map .mt{display:none;}        /* 手机上一行标题占掉四成高度，进度条 + 两个地名够用了 */
+  #ui.narrow #map .lbl{font-size:9px;letter-spacing:0;}
+  #ui.narrow #dialogue{width:min(560px,92%);bottom:calc(112px + env(safe-area-inset-bottom));padding:13px 16px 12px;}
+  #ui.narrow #dialogue .line{font-size:16px;line-height:1.55;}
+  #ui.narrow #dialogue .next{font-size:10px;}
+  #ui.narrow #prompt{bottom:calc(116px + env(safe-area-inset-bottom));font-size:13px;}
+  #ui.narrow #mood{font-size:26px;top:14%;}
+  #ui.narrow #area{font-size:22px;top:9%;letter-spacing:.22em;}
+  /* 手机竖屏的提示语：两列按钮各占 136px 高（从底边 18 一路顶到 154），
+     提示必须抬到它们上面，否则会被"前进/交谈"压住。
+     width:max-content 是关键：绝对定位 + left:50% 时，浏览器给自动宽度的可用空间只有
+     画布的一半（390 的画布只剩 195），一行字必然折成两行 —— 之前手机上就是这么折的。 */
+  /* 手机上底色就是米色纸，淡奶油字几乎读不出来 —— 给一行半透明的深色药丸托着，
+     和开场那句"点击纸页 · 展开"同一个语法，人一眼就知道这是"要照着做"的提示。 */
+  #ui.narrow .hint{bottom:calc(164px + env(safe-area-inset-bottom));font-size:11.5px;letter-spacing:.02em;
+                   padding:4px 13px;text-align:center;width:max-content;max-width:calc(100% - 20px);white-space:nowrap;
+                   background:rgba(56,34,17,.55);border-radius:999px;box-shadow:0 3px 10px rgba(40,22,10,.25);}
+  #ui.narrow .hint.cta{font-size:16px;letter-spacing:.12em;top:24%;bottom:auto;}
+  /* 矮画框（手机横过来，高 390）：两列按钮叠起来有 136px，会把对话框顶到画面中间去。
+     矮屏改成横排 —— 只占 62px，对话贴着它上面放。 */
+  #ui.short #pad .side{flex-direction:row;}
+  #ui.short #pad .left{align-items:flex-start;}
+  #ui.short #dialogue{bottom:calc(94px + env(safe-area-inset-bottom));}
+  #ui.short #prompt{bottom:calc(98px + env(safe-area-inset-bottom));}
+  #ui.short .hint{bottom:calc(90px + env(safe-area-inset-bottom));}
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.js", "papercraft/": "./" } }</script>
+</head>
+<body>
+<div id="boot"><b>正在剪纸……</b></div>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div class="hint" id="hint">点击画面 · 展开纸页</div>
+  <div id="area"></div><div id="mood"></div><div id="prompt"></div>
+  <div id="map"><div class="mt">旅 途</div><div class="track"><div class="fill" id="mapFill"></div><div id="mapDots"></div></div>
+    <div class="lbl"><span id="mapHere">起点</span><span class="goal" id="mapGoal">→ 往生堂</span></div></div>
+  <div id="dialogue"><div class="who"></div><div class="line"></div><div class="next">E 继续 · 空格关闭</div></div>
+  <div id="pad">
+    <div class="side left">
+      <button class="pbtn" data-hold="KeyW" aria-label="前进">▲<i>前进</i></button>
+      <button class="pbtn" data-hold="KeyS" aria-label="后退">▼<i>后退</i></button>
+    </div>
+    <div class="side right">
+      <button class="pbtn" data-tap="KeyE" aria-label="交谈">◍<i>交谈</i></button>
+      <button class="pbtn" data-tap="Space" aria-label="彩蛋">✦<i>彩蛋</i></button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./scene.js?v=20261209F"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# 验收截图（32MB，不进仓库；需要看图直接看本地 frames/）
+frames/
+# 调试用的中间文件
+.chk/
+# 抠图原图与中间产物：只有 assets/*-card.webp(+.png) 是线上要用的
+assets/raw/
+assets/*-cut.png
+assets/DBG_*.png
