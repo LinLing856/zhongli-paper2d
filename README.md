@@ -13,6 +13,23 @@ python -m http.server 8137 --bind 0.0.0.0
 
 **手机上玩**：同一节 WiFi 下，手机浏览器打开 `http://<电脑局域网 IP>:8137/`（Windows 查 IP：`ipconfig` 找 WLAN 的 IPv4，例如 `http://192.168.3.14:8137/`）。服务必须绑 `0.0.0.0`；首次连接若打不开，多半是系统防火墙上没放行这个端口。
 
+## 发布到 GitHub Pages
+
+仓库已经 init 并提交过一次，`.gitignore` 排掉了 32 MB 的 `frames/`、`assets/raw/` 和中间图，剩下约 4 MB。推送之后开 Pages 就行：
+
+```bash
+git remote add origin https://github.com/<用户名>/zhongli-paper2d.git
+git branch -M main
+git push -u origin main
+# 仓库 Settings → Pages → Source: Deploy from a branch → main / (root)
+```
+
+访问 `https://<用户名>.github.io/zhongli-paper2d/`。
+
+- 纯静态，但**必须走 http(s)**：`file://` 打开会被 CORS 拦掉 ES module，画面一片米色。
+- `.nojekyll` 已放好，免得 Jekyll 把 `lib/` 当模板处理。
+- 推送用 HTTPS + Personal Access Token，**token 只放在命令行/凭据管理器里，不进任何文件**。
+
 ## 操作
 
 开场是一张只印了底稿的纸，钟离站在起点上。**点一下画面**（或按任意键），脚边的纸片一圈圈翻立起来——世界是这么"展开"的。
